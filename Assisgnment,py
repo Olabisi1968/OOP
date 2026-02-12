@@ -1,0 +1,126 @@
+# Create a LibraryItem base class with attributes like title,
+# author, and is_checked_out. Create subclasses Book and Magazine
+# that inherit from LibraryItem, with specific attributes 
+# like isbn for Book and issue_number for Magazine. 
+# Create a Member class with name and member_id. 
+# Create a Library class that contains lists of LibraryItem and Member
+# Implement methods in the Library class to add/remove items 
+# and members, and to check out/return items. T
+# hese methods should interact with the LibraryItem 
+# and Member Use a class method in Member to 
+# create a new member from a string of data. 
+# Use a static method in Library to validate a member ID format.
+
+
+import re
+
+
+class LibraryItem:
+    def __init__(self, title, author):
+        self.title = title
+        self.author = author
+        self.is_checked_out = False
+        self.checked_out_by = None
+
+    def check_out(self, member):
+        if self.is_checked_out:
+            raise ValueError(f"'{self.title}' is already checked out.")
+        self.is_checked_out = True
+        self.checked_out_by = member
+
+    def return_item(self):
+        if not self.is_checked_out:
+            raise ValueError(f"'{self.title}' is not checked out.")
+        self.is_checked_out = False
+        self.checked_out_by = None
+
+# Subclasses: Book and Magazine
+
+class Book(LibraryItem):
+    def __init__(self, title, author, isbn):
+        super().__init__(title, author)
+        self.isbn = isbn
+
+
+class Magazine(LibraryItem):
+    def __init__(self, title, author, issue_number):
+        super().__init__(title, author)
+        self.issue_number = issue_number
+
+# Member Class (with class method)
+
+class Member:
+    def __init__(self, name, member_id):
+        self.name = name
+        self.member_id = member_id
+
+    @classmethod
+    def from_string(cls, data_string):
+        """
+        Expected format: "Name,ID1234"
+        """
+        name, member_id = data_string.split(",")
+        return cls(name.strip(), member_id.strip())
+
+# Library Class (with static method)
+class Library:
+    def __init__(self):
+        self.items = []
+        self.members = []
+
+    # ---------- Static Method ----------
+    @staticmethod
+    def validate_member_id(member_id):
+        """
+        Valid format: ID followed by 4 digits (e.g., ID1234)
+        """
+        return bool(re.fullmatch(r"ID\d{4}", member_id))
+
+    # ---------- Member Management ----------
+    def add_member(self, member):
+        if not self.validate_member_id(member.member_id):
+            raise ValueError("Invalid member ID format.")
+        self.members.append(member)
+
+    def remove_member(self, member):
+        self.members.remove(member)
+
+    # ---------- Item Management ----------
+    def add_item(self, item):
+        self.items.append(item)
+
+    def remove_item(self, item):
+        if item.is_checked_out:
+            raise ValueError("Cannot remove an item that is checked out.")
+        self.items.remove(item)
+
+    # ---------- Checkout / Return ----------
+    def check_out_item(self, item, member):
+        if member not in self.members:
+            raise ValueError("Member not registered.")
+        if item not in self.items:
+            raise ValueError("Item not in library.")
+
+        item.check_out(member)
+
+    def return_item(self, item):
+        if item not in self.items:
+            raise ValueError("Item not in library.")
+        item.return_item()
+
+library = Library()
+
+# Create members
+member = Member.from_string("Alice Smith,ID1234")
+library.add_member(member)
+
+# Create items
+book = Book("1984", "George Orwell", "9780451524935")
+magazine = Magazine("Science Weekly", "Various", 42)
+
+library.add_item(book)
+library.add_item(magazine)
+
+# Checkout and return
+library.check_out_item(book, member)
+library.return_item(book)
